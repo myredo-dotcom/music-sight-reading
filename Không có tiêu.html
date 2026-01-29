@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extreme Sight Reading - 20 Question Challenge</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.39/Tone.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            /* Cartoonish Teal/Blue Background */
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            margin: 0;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* --- Cartoon Piano Background --- */
+        .piano-scene {
+            position: fixed;
+            bottom: -50px;
+            left: -10%;
+            width: 120%;
+            height: 30vh;
+            z-index: 0;
+            transform: rotate(-3deg);
+            display: flex;
+            justify-content: center;
+            pointer-events: none;
+            filter: drop-shadow(0px -10px 20px rgba(0,0,0,0.3));
+        }
+
+        .key {
+            position: relative;
+            width: 4vw;
+            height: 100%;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 0 0 8px 8px;
+            margin: 0 2px;
+            box-shadow: inset 0 -10px 0 #ddd;
+        }
+
+        .key.black {
+            width: 2.5vw;
+            height: 60%;
+            background: #222;
+            position: absolute;
+            left: -1.25vw;
+            top: 0;
+            z-index: 1;
+            border-radius: 0 0 5px 5px;
+            box-shadow: 3px 3px 5px rgba(0,0,0,0.5), inset 0 -5px 0 #000;
+        }
+
+        /* --- Floating Notes Background --- */
+        .floating-notes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.1;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* --- Game Container --- */
+        .game-container {
+            background: rgba(236, 240, 241, 0.95);
+            color: #333;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            text-align: center;
+            max-width: 700px;
+            width: 95%;
+            position: relative;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            min-height: 500px; /* Prevent jumping during game over */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        h1 { margin-top: 0; margin-bottom: 0.5rem; color: #2c3e50; }
+        
+        .mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #e67e22;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .mode-toggle:hover { background: #d35400; }
+
+        #staff-svg {
+            width: 100%;
+            height: 240px;
+            border: 1px solid #bdc3c7;
+            border-radius: 8px;
+            background-color: #fff;
+            margin-bottom: 1.5rem;
+        }
+
+        .controls {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .controls.normal { grid-template-columns: repeat(7, 1fr); }
+        .controls.hard { grid-template-columns: repeat(6, 1fr); }
+
+        button.note-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 15px 5px;
+            font-size: 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            box-shadow: 0 4px #2980b9;
+        }
+        button.note-btn:active { transform: translateY(4px); box-shadow: 0 0 #2980b9; }
+        button.note-btn:hover { background-color: #5dade2; }
+        button.accidental { background-color: #34495e; box-shadow: 0 4px #2c3e50; }
+        button.accidental:active { box-shadow: 0 0 #2c3e50; }
+
+        button.correct { background-color: #27ae60 !important; box-shadow: 0 4px #219150 !important; animation: pop 0.3s; }
+        button.wrong { background-color: #c0392b !important; box-shadow: 0 4px #a93226 !important; animation: shake 0.3s; }
+
+        .feedback-area {
+            height: 30px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: #dde1e2;
+            border-radius: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        /* Game Over Styles */
+        .game-over-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 2rem;
+        }
+        .game-over-screen h2 { color: #2c3e50; font-size: 2.5rem; margin-bottom: 10px; }
+        .final-score { font-size: 1.5rem; color: #333; margin-bottom: 30px; }
+        .restart-btn {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px #1e8449;
+            transition: transform 0.1s;
+        }
+        .restart-btn:hover { transform: scale(1.05); }
+        .restart-btn:active { transform: scale(0.95); box-shadow: 0 2px #1e8449; }
+
+        @keyframes pop { 50% { transform: scale(1.1); } }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="floating-notes"></div>
+    <div class="piano-scene">
+        <div class="key"></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"><div class="key black"></div></div>
+        <div class="key"></div>
+    </div>
+
+    <div class="game-container">
+        
+        <div id="game-view">
+            <button class="mode-toggle" onclick="toggleMode()">Switch to Hard Mode</button>
+            <h1 id="title">Sight Reading</h1>
+            <p id="instruction">Identify the natural note.</p>
+
+            <div class="feedback-area" id="feedback"></div>
+
+            <svg id="staff-svg" viewBox="0 0 350 240"></svg>
+
+            <div id="controls-area" class="controls normal"></div>
+
+            <div class="score-board">
+                <span id="score">Score: 0</span>
+                <span id="q-counter">Question: 1/20</span>
+                <span id="timer">Time: 10</span>
+            </div>
+        </div>
+
+        <div id="game-over-view" class="game-over-screen">
+            <h2>Game Over!</h2>
+            <div class="final-score" id="final-score-display">You scored 15 out of 20</div>
+            <button class="restart-btn" onclick="resetGame()">Play Again</button>
+        </div>
+
+    </div>
+
+<script>
+    const svg = document.getElementById('staff-svg');
+    const controls = document.getElementById('controls-area');
+    const gameView = document.getElementById('game-view');
+    const gameOverView = document.getElementById('game-over-view');
+    const staffYStart = 90; 
+    const lineSpacing = 12; 
+    
+    // Config
+    const TIME_LIMIT = 10;
+    const MAX_QUESTIONS = 20;
+
+    // Game State
+    let hardMode = false;
+    let score = 0;
+    let currentQuestionNum = 0;
+    let currentNoteObj = null;
+    let isProcessing = false;
+    let timerInterval = null;
+    let timeLeft = TIME_LIMIT;
+
+    const naturalNotes = [
+        { id: 'A3', name: 'A', offset: -2 }, { id: 'B3', name: 'B', offset: -1 },
+        { id: 'C4', name: 'C', offset: 0 }, { id: 'D4', name: 'D', offset: 1 }, { id: 'E4', name: 'E', offset: 2 }, { id: 'F4', name: 'F', offset: 3 }, { id: 'G4', name: 'G', offset: 4 },
+        { id: 'A4', name: 'A', offset: 5 }, { id: 'B4', name: 'B', offset: 6 }, { id: 'C5', name: 'C', offset: 7 }, { id: 'D5', name: 'D', offset: 8 }, { id: 'E5', name: 'E', offset: 9 },
+        { id: 'F5', name: 'F', offset: 10 }, { id: 'G5', name: 'G', offset: 11 }, { id: 'A5', name: 'A', offset: 12 }
+    ];
+
+    const chromaticMap = {
+        'C': { label: 'C', semitone: 0 },
+        'C#': { label: 'C# / Db', semitone: 1 }, 'Db': { label: 'C# / Db', semitone: 1 },
+        'D': { label: 'D', semitone: 2 },
+        'D#': { label: 'D# / Eb', semitone: 3 }, 'Eb': { label: 'D# / Eb', semitone: 3 },
+        'E': { label: 'E', semitone: 4 },
+        'F': { label: 'F', semitone: 5 },
+        'F#': { label: 'F# / Gb', semitone: 6 }, 'Gb': { label: 'F# / Gb', semitone: 6 },
+        'G': { label: 'G', semitone: 7 },
+        'G#': { label: 'G# / Ab', semitone: 8 }, 'Ab': { label: 'G# / Ab', semitone: 8 },
+        'A': { label: 'A', semitone: 9 },
+        'A#': { label: 'A# / Bb', semitone: 10 }, 'Bb': { label: 'A# / Bb', semitone: 10 },
+        'B': { label: 'B', semitone: 11 }
+    };
+
+    function initButtons() {
+        controls.innerHTML = '';
+        if (hardMode) {
+            controls.className = 'controls hard';
+            const labels = [
+                'C', 'C# / Db', 'D', 'D# / Eb', 'E', 'F', 
+                'F# / Gb', 'G', 'G# / Ab', 'A', 'A# / Bb', 'B'
+            ];
+            labels.forEach(label => {
+                const btn = document.createElement('button');
+                btn.className = label.includes('/') ? 'note-btn accidental' : 'note-btn';
+                btn.textContent = label;
+                btn.onclick = () => checkAnswer(label);
+                controls.appendChild(btn);
+            });
+        } else {
+            controls.className = 'controls normal';
+            ['C', 'D', 'E', 'F', 'G', 'A', 'B'].forEach(label => {
+                const btn = document.createElement('button');
+                btn.className = 'note-btn';
+                btn.textContent = label;
+                btn.onclick = () => checkAnswer(label);
+                controls.appendChild(btn);
+            });
+        }
+    }
+
+    function toggleMode() {
+        hardMode = !hardMode;
+        const btn = document.querySelector('.mode-toggle');
+        const title = document.getElementById('title');
+        const instr = document.getElementById('instruction');
+        
+        if (hardMode) {
+            btn.textContent = "Switch to Easy Mode";
+            btn.style.background = "#27ae60";
+            title.textContent = "Hard Mode Active";
+            instr.textContent = "Identify the note (including sharps/flats).";
+        } else {
+            btn.textContent = "Switch to Hard Mode";
+            btn.style.background = "#e67e22";
+            title.textContent = "Sight Reading";
+            instr.textContent = "Identify the natural note.";
+        }
+        resetGame();
+    }
+
+    function resetGame() {
+        score = 0;
+        currentQuestionNum = 0;
+        gameView.style.display = 'block';
+        gameOverView.style.display = 'none';
+        updateScore();
+        initButtons();
+        generateQuestion();
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        gameView.style.display = 'none';
+        gameOverView.style.display = 'flex';
+        
+        const percentage = Math.round((score / MAX_QUESTIONS) * 100);
+        document.getElementById('final-score-display').innerHTML = 
+            `You scored <strong>${score}</strong> out of <strong>${MAX_QUESTIONS}</strong><br>(${percentage}%)`;
+    }
+
+    function drawStaff() {
+        svg.innerHTML = ''; 
+        const clef = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        clef.setAttribute("x", "30");
+        clef.setAttribute("y", staffYStart + (lineSpacing * 3) + 8); 
+        clef.setAttribute("font-size", "85");
+        clef.setAttribute("font-family", "serif");
+        clef.textContent = "𝄞"; 
+        svg.appendChild(clef);
+
+        for (let i = 0; i < 5; i++) {
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            const y = staffYStart + (i * lineSpacing);
+            line.setAttribute("x1", "10");
+            line.setAttribute("x2", "340");
+            line.setAttribute("y1", y);
+            line.setAttribute("y2", y);
+            line.setAttribute("stroke", "#333");
+            line.setAttribute("stroke-width", "1");
+            svg.appendChild(line);
+        }
+    }
+
+    function drawNote(noteData) {
+        drawStaff();
+        const bottomLineY = staffYStart + (4 * lineSpacing);
+        const noteY = bottomLineY - ((noteData.offset - 2) * (lineSpacing / 2));
+
+        if (noteData.offset <= 0) { // C4 and below
+            for (let i = 0; i >= noteData.offset; i -= 2) {
+                 drawLedgerLine(bottomLineY - ((i - 2) * (lineSpacing / 2)));
+            }
+        }
+        if (noteData.offset >= 12) { // A5 and above
+            for (let i = 12; i <= noteData.offset; i += 2) {
+                drawLedgerLine(bottomLineY - ((i - 2) * (lineSpacing / 2)));
+            }
+        }
+
+        if (noteData.accidental) {
+            const accText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            accText.setAttribute("x", "160");
+            accText.setAttribute("y", noteY + 5); 
+            accText.setAttribute("font-size", "24");
+            accText.setAttribute("font-family", "serif");
+            accText.textContent = noteData.accidental === '#' ? '♯' : '♭';
+            svg.appendChild(accText);
+        }
+
+        const noteHead = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+        noteHead.setAttribute("cx", "180");
+        noteHead.setAttribute("cy", noteY);
+        noteHead.setAttribute("rx", "7");
+        noteHead.setAttribute("ry", "5");
+        noteHead.setAttribute("fill", "black");
+        noteHead.setAttribute("transform", `rotate(-15, 180, ${noteY})`);
+        svg.appendChild(noteHead);
+
+        const stem = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        if (noteData.offset < 6) { 
+            stem.setAttribute("x1", "186"); stem.setAttribute("y1", noteY); 
+            stem.setAttribute("x2", "186"); stem.setAttribute("y2", noteY - 35); 
+        } else { 
+            stem.setAttribute("x1", "174"); stem.setAttribute("y1", noteY); 
+            stem.setAttribute("x2", "174"); stem.setAttribute("y2", noteY + 35);
+        }
+        stem.setAttribute("stroke", "black");
+        stem.setAttribute("stroke-width", "1.5");
+        svg.appendChild(stem);
+    }
+
+    function drawLedgerLine(y) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", "166");
+        line.setAttribute("x2", "194");
+        line.setAttribute("y1", y);
+        line.setAttribute("y2", y);
+        line.setAttribute("stroke", "black");
+        line.setAttribute("stroke-width", "1");
+        svg.appendChild(line);
+    }
+
+    function playNoteSound(noteObj) {
+        let base = noteObj.correctAnswer.split(' ')[0];
+        if (base.includes('/')) base = base.split(' / ')[0];
+        
+        let octave = 4;
+        if (noteObj.offset <= 0) octave = 3; 
+        else if (noteObj.offset >= 7) octave = 5;
+
+        let toneNote = base + octave;
+        try {
+            const synth = new Tone.Synth().toDestination();
+            synth.triggerAttackRelease(toneNote, "8n");
+        } catch (e) {
+            console.log("Audio context requires interaction");
+        }
+    }
+
+    function generateQuestion() {
+        if (timerInterval) clearInterval(timerInterval);
+        
+        // Increment Question Counter
+        currentQuestionNum++;
+        
+        // CHECK IF GAME IS OVER
+        if (currentQuestionNum > MAX_QUESTIONS) {
+            endGame();
+            return;
+        }
+
+        updateScore(); // Update UI to show "Question X/20"
+
+        // Timer Logic
+        timeLeft = TIME_LIMIT;
+        document.getElementById('timer').textContent = `Time: ${timeLeft}`;
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').textContent = `Time: ${timeLeft}`;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeout();
+            }
+        }, 1000);
+
+        // Generate Note
+        const base = naturalNotes[Math.floor(Math.random() * naturalNotes.length)];
+        let accidental = null;
+
+        if (hardMode) {
+            const rand = Math.random();
+            if (rand < 0.3) accidental = '#';
+            else if (rand < 0.6) accidental = 'b';
+            
+            if (accidental) {
+                if (['E', 'B'].includes(base.name) && accidental === '#') accidental = null; 
+                if (['C', 'F'].includes(base.name) && accidental === 'b') accidental = null; 
+            }
+        }
+
+        let correctButtonLabel = base.name;
+        if (accidental) {
+            const key = base.name + accidental;
+            if (chromaticMap[key]) correctButtonLabel = chromaticMap[key].label;
+            if (accidental === 'b' && !chromaticMap[key]) {
+                if(chromaticMap[base.name + 'b']) correctButtonLabel = chromaticMap[base.name + 'b'].label;
+            }
+        }
+
+        currentNoteObj = {
+            offset: base.offset,
+            accidental: accidental,
+            correctAnswer: correctButtonLabel
+        };
+
+        drawNote(currentNoteObj);
+        playNoteSound(currentNoteObj);
+    }
+
+    function handleTimeout() {
+        const feedbackEl = document.getElementById('feedback');
+        feedbackEl.textContent = `Time's up! It was ${currentNoteObj.correctAnswer}`;
+        feedbackEl.style.color = "#e74c3c";
+        
+        const allBtns = Array.from(document.querySelectorAll('button.note-btn'));
+        const correctBtn = allBtns.find(b => b.textContent === currentNoteObj.correctAnswer);
+        if(correctBtn) correctBtn.classList.add('correct');
+
+        setTimeout(() => {
+            if(correctBtn) correctBtn.classList.remove('correct');
+            feedbackEl.textContent = "";
+            generateQuestion();
+        }, 1000);
+    }
+
+    function checkAnswer(guessLabel) {
+        if (isProcessing) return;
+        isProcessing = true;
+        clearInterval(timerInterval);
+        
+        const isCorrect = (guessLabel === currentNoteObj.correctAnswer);
+        const feedbackEl = document.getElementById('feedback');
+        
+        const allBtns = Array.from(document.querySelectorAll('button.note-btn'));
+        const guessedBtn = allBtns.find(b => b.textContent === guessLabel);
+        const correctBtn = allBtns.find(b => b.textContent === currentNoteObj.correctAnswer);
+
+        if (isCorrect) {
+            score++;
+            feedbackEl.textContent = "Correct!";
+            feedbackEl.style.color = "#27ae60";
+            if(guessedBtn) guessedBtn.classList.add('correct');
+        } else {
+            feedbackEl.textContent = `Wrong! It was ${currentNoteObj.correctAnswer}`;
+            feedbackEl.style.color = "#c0392b";
+            if(guessedBtn) guessedBtn.classList.add('wrong');
+            setTimeout(() => { if(correctBtn) correctBtn.classList.add('correct'); }, 150);
+        }
+
+        // Delay before next question
+        setTimeout(() => {
+            allBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+            feedbackEl.textContent = "";
+            isProcessing = false;
+            generateQuestion();
+        }, 1000);
+    }
+
+    function updateScore() {
+        document.getElementById('score').textContent = `Score: ${score}`;
+        // Prevent showing "Question: 21/20" on end
+        let displayQ = currentQuestionNum > MAX_QUESTIONS ? MAX_QUESTIONS : currentQuestionNum;
+        if(displayQ === 0) displayQ = 1; // initial state
+        document.getElementById('q-counter').textContent = `Question: ${displayQ}/${MAX_QUESTIONS}`;
+    }
+
+    // Start
+    initButtons();
+    // Start with a small delay or direct call
+    resetGame();
+
+</script>
+</body>
+</html>
